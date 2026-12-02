@@ -18,18 +18,23 @@ export default function ResumeUploader({
   const handleUpload = async (file) => {
     if (!file) return;
 
-    const isPdf =
+    const lower = file.name.toLowerCase();
+    const isAllowedExt =
+      lower.endsWith('.pdf') || lower.endsWith('.doc') || lower.endsWith('.docx');
+    const isAllowedMime =
       file.type === 'application/pdf' ||
-      file.name.toLowerCase().endsWith('.pdf');
+      file.type === 'application/msword' ||
+      file.type ===
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-    if (!isPdf) {
-      setErrorMessage('Only PDF documents (.pdf) are allowed.');
+    if (!isAllowedExt && !isAllowedMime) {
+      setErrorMessage('Only PDF, DOC, or DOCX documents are allowed.');
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
       setErrorMessage(
-        `File is too large (${formatFileSize(file.size)}). Max allowed resume size is 5 MB.`
+        `File is too large (${formatFileSize(file.size)}). Max allowed size is 5 MB.`
       );
       return;
     }
@@ -39,7 +44,7 @@ export default function ResumeUploader({
 
     try {
       const formData = new FormData();
-      formData.append('resume', file);
+      formData.append('document', file);
 
       const response = await fetch('/api/resume', {
         method: 'POST',
@@ -49,18 +54,19 @@ export default function ResumeUploader({
       const data = await response.json();
 
       if (!response.ok || !data.ok) {
-        throw new Error(data.error || 'Failed to upload resume to server.');
+        throw new Error(data.error || 'Failed to upload document to server.');
       }
 
       onResumeUploaded(
         {
           filename: data.filename || file.name,
           size: data.size || file.size,
+          mimeType: data.mimeType || file.type || 'application/pdf',
         },
         file
       );
     } catch (err) {
-      setErrorMessage(err.message || 'Network error while uploading resume.');
+      setErrorMessage(err.message || 'Network error while uploading document.');
     } finally {
       setUploading(false);
     }
@@ -70,7 +76,7 @@ export default function ResumeUploader({
     try {
       await fetch('/api/resume', { method: 'DELETE' });
     } catch (err) {
-      console.warn('Error deleting resume from server:', err);
+      console.warn('Error deleting document from server:', err);
     }
     onResumeRemoved();
   };
@@ -87,14 +93,16 @@ export default function ResumeUploader({
     <div className="card">
       <div className="card-header">
         <div className="card-title-group">
-          <div className="card-icon" style={{ backgroundColor: '#fee2e2', color: '#dc2626' }}>
-            <FileText size={18} />
+          <div className="card-icon" style={{ backgroundColor: '#fff7ed', color: '#ea7c1c' }}>
+            <FileText size={20} />
           </div>
           <div>
-            <h3 className="card-title">2. Attach Resume PDF</h3>
-            <span className="card-subtitle">PDF format only, maximum 5 MB</span>
+            <span className="card-step-badge">Step 2 • Optional</span>
+            <h3 className="card-title">Attach Brochure / Document</h3>
+            <span className="card-subtitle">PDF, DOC, or DOCX (Max 5 MB)</span>
           </div>
         </div>
+        <span className="badge badge-saffron">Optional</span>
       </div>
 
       {!resume ? (
@@ -113,7 +121,7 @@ export default function ResumeUploader({
               type="file"
               ref={fileInputRef}
               style={{ display: 'none' }}
-              accept=".pdf,application/pdf"
+              accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               onChange={(e) => {
                 if (e.target.files?.[0]) handleUpload(e.target.files[0]);
                 e.target.value = '';
@@ -122,14 +130,22 @@ export default function ResumeUploader({
             />
             {uploading ? (
               <>
-                <Loader2 className="dropzone-icon spin" style={{ color: '#3b82f6' }} />
-                <p className="dropzone-text">Uploading resume to server...</p>
+                <div className="dropzone-icon-circle">
+                  <Loader2 size={20} className="spin" />
+                </div>
+                <p className="dropzone-text">Uploading document...</p>
               </>
             ) : (
               <>
-                <Upload className="dropzone-icon" />
-                <p className="dropzone-text">Click or drag your Resume PDF here</p>
-                <span className="dropzone-hint">PDF will be attached to every email sent</span>
+                <div className="dropzone-icon-circle">
+                  <Upload size={20} />
+                </div>
+                <p className="dropzone-text">
+                  Click or drag Brochure / Letter here
+                </p>
+                <span className="dropzone-hint">
+                  Skip this step to send plain-text emails without attachment
+                </span>
               </>
             )}
           </div>
@@ -150,7 +166,7 @@ export default function ResumeUploader({
               </div>
               <div className="file-details">
                 <p className="file-name">{resume.filename}</p>
-                <p className="file-meta">{formatFileSize(resume.size)} • PDF Ready</p>
+                <p className="file-meta">{formatFileSize(resume.size)} • Ready to attach</p>
               </div>
             </div>
             <button
@@ -158,15 +174,15 @@ export default function ResumeUploader({
               className="btn btn-ghost btn-sm"
               onClick={handleRemove}
               disabled={disabled}
-              title="Remove resume"
+              title="Remove attached document"
             >
-              <Trash2 size={16} color="#ef4444" />
+              <Trash2 size={16} color="#dc2626" />
             </button>
           </div>
 
           <div style={{ marginTop: 12 }}>
             <span className="badge badge-success">
-              <Check size={12} /> Ready to attach to all outbound emails
+              <Check size={12} /> Will be attached to all outbound emails
             </span>
           </div>
         </div>

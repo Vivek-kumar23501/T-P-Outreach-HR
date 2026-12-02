@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
-const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 function isValidEmail(email) {
   if (typeof email !== 'string') return false;
@@ -19,7 +19,7 @@ export async function POST(request) {
 
   try {
     const payload = await request.json();
-    const { to, subject, body, resumeAttachment } = payload || {};
+    const { to, subject, body, attachDocument, resumeAttachment } = payload || {};
     recipientForLog = to || '';
 
     if (!to || !isValidEmail(to)) {
@@ -46,43 +46,37 @@ export async function POST(request) {
       );
     }
 
-    // Prefer disk-stored resume; fallback to client-provided base64 for stateless Vercel containers
-    let attachment = null;
-    const activeResume = getActiveResume();
+    // Document attachment is OPTIONAL for college T&P Cell emails.
+    // Attach only when requested (or omitted in direct API calls) and a file is available.
+    const attachments = [];
+    const shouldAttach = attachDocument !== false;
 
-    if (activeResume && fs.existsSync(activeResume.path)) {
-      attachment = {
-        filename: activeResume.originalName,
-        path: activeResume.path,
-        contentType: 'application/pdf',
-      };
-    } else if (
-      resumeAttachment &&
-      typeof resumeAttachment.contentBase64 === 'string' &&
-      resumeAttachment.contentBase64.trim()
-    ) {
-      const buffer = Buffer.from(resumeAttachment.contentBase64, 'base64');
-      if (buffer.length > 0 && buffer.length <= MAX_RESUME_BYTES) {
-        const filename =
-          typeof resumeAttachment.filename === 'string' && resumeAttachment.filename.trim()
-            ? resumeAttachment.filename.trim()
-            : 'resume.pdf';
-        attachment = {
-          filename,
-          content: buffer,
-          contentType: 'application/pdf',
-        };
+    if (shouldAttach) {
+      const activeDoc = getActiveResume();
+      if (activeDoc && fs.existsSync(activeDoc.path)) {
+        attachments.push({
+          filename: activeDoc.originalName,
+          path: activeDoc.path,
+          contentType: activeDoc.mimeType || 'application/pdf',
+        });
+      } else if (
+        resumeAttachment &&
+        typeof resumeAttachment.contentBase64 === 'string' &&
+        resumeAttachment.contentBase64.trim()
+      ) {
+        const buffer = Buffer.from(resumeAttachment.contentBase64, 'base64');
+        if (buffer.length > 0 && buffer.length <= MAX_FILE_BYTES) {
+          const filename =
+            typeof resumeAttachment.filename === 'string' && resumeAttachment.filename.trim()
+              ? resumeAttachment.filename.trim()
+              : 'attachment.pdf';
+          attachments.push({
+            filename,
+            content: buffer,
+            contentType: resumeAttachment.mimeType || 'application/pdf',
+          });
+        }
       }
-    }
-
-    if (!attachment) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: 'Resume PDF is missing or not yet uploaded. Please upload your resume first.',
-        },
-        { status: 400 }
-      );
     }
 
     const gmailUser = process.env.GMAIL_USER ? process.env.GMAIL_USER.trim() : '';
@@ -112,22 +106,30 @@ export async function POST(request) {
     const senderName = process.env.SENDER_NAME ? process.env.SENDER_NAME.trim() : '';
     const fromAddress = senderName ? `"${senderName}" <${gmailUser}>` : gmailUser;
 
-    const info = await transporter.sendMail({
+    const mailOptions = {
       from: fromAddress,
       to: to.trim(),
       subject: subject.trim(),
       text: body.trim(),
-      attachments: [attachment],
-    });
+    };
+
+    if (attachments.length > 0) {
+      mailOptions.attachments = attachments;
+    }
+
+    const info = await transporter.sendMail(mailOptions);
 
     console.log(
-      `[Email Sent] To: ${to.trim()} | Subject: "${subject.trim()}" | ID: ${info.messageId}`
+      `[Email Sent] To: ${to.trim()} | Subject: "${subject.trim()}" | Attachment: ${
+        attachments.length > 0 ? attachments[0].filename : 'None'
+      } | ID: ${info.messageId}`
     );
 
     return NextResponse.json({
       ok: true,
       messageId: info.messageId,
       recipient: to.trim(),
+      hasAttachment: attachments.length > 0,
     });
   } catch (error) {
     console.error(`[Email Error] Failed sending to ${recipientForLog}:`, error.message);

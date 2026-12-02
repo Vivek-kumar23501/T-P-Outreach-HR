@@ -58,12 +58,13 @@ export default function ExcelUploader({
     <div className="card">
       <div className="card-header">
         <div className="card-title-group">
-          <div className="card-icon" style={{ backgroundColor: '#d1fae5', color: '#059669' }}>
-            <FileSpreadsheet size={18} />
+          <div className="card-icon" style={{ backgroundColor: '#ecfdf5', color: '#059669' }}>
+            <FileSpreadsheet size={20} />
           </div>
           <div>
-            <h3 className="card-title">1. Upload Contacts Excel</h3>
-            <span className="card-subtitle">Expected headers: Company | Email | HRName</span>
+            <span className="card-step-badge">Step 1 • Required</span>
+            <h3 className="card-title">Upload HR Contacts Excel</h3>
+            <span className="card-subtitle">Columns: Company | Email | HRName</span>
           </div>
         </div>
         <button
@@ -72,7 +73,7 @@ export default function ExcelUploader({
           onClick={downloadSampleExcel}
           title="Download a pre-formatted Excel template"
         >
-          <Download size={13} /> Sample Excel
+          <Download size={13} /> Sample
         </button>
       </div>
 
@@ -99,9 +100,11 @@ export default function ExcelUploader({
               }}
               disabled={disabled}
             />
-            <Upload className="dropzone-icon" />
+            <div className="dropzone-icon-circle">
+              <Upload size={20} />
+            </div>
             <p className="dropzone-text">
-              {isLoading ? 'Parsing Excel in browser...' : 'Click or drag Excel sheet here'}
+              {isLoading ? 'Parsing Excel in browser...' : 'Click or drag HR Excel sheet here'}
             </p>
             <span className="dropzone-hint">Supports .xlsx, .xls, and .csv files</span>
           </div>
@@ -123,7 +126,7 @@ export default function ExcelUploader({
               <div className="file-details">
                 <p className="file-name">{excelFile.name}</p>
                 <p className="file-meta">
-                  {stats?.totalRows || rowsCount} total rows found in sheet
+                  {stats?.totalRows || rowsCount} total rows parsed from sheet
                 </p>
               </div>
             </div>
@@ -134,7 +137,7 @@ export default function ExcelUploader({
               disabled={disabled}
               title="Remove sheet"
             >
-              <Trash2 size={16} color="#ef4444" />
+              <Trash2 size={16} color="#dc2626" />
             </button>
           </div>
 
@@ -153,12 +156,12 @@ export default function ExcelUploader({
               </span>
               {stats.invalidEmailCount > 0 && (
                 <span className="badge badge-warning">
-                  {stats.invalidEmailCount} Skipped (Invalid Email)
+                  {stats.invalidEmailCount} Invalid Skipped
                 </span>
               )}
               {stats.duplicateCount > 0 && (
                 <span className="badge badge-purple">
-                  {stats.duplicateCount} Skipped (Duplicate)
+                  {stats.duplicateCount} Duplicate Skipped
                 </span>
               )}
             </div>

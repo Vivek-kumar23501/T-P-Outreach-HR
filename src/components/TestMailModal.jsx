@@ -28,7 +28,7 @@ export default function TestMailModal({
   if (!isOpen) return null;
 
   const contactSample = firstContact || {
-    company: 'Google',
+    company: 'Acme Technologies',
     hrName: 'Hiring Manager',
     email: 'test@example.com',
   };
@@ -71,7 +71,7 @@ export default function TestMailModal({
       <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div className="card-icon" style={{ backgroundColor: '#eff6ff', color: '#2563eb' }}>
+            <div className="card-icon">
               <Mail size={18} />
             </div>
             <h3 className="modal-title">Send Test Email</h3>
@@ -87,7 +87,7 @@ export default function TestMailModal({
         </div>
 
         <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 16 }}>
-          Send a single sample email using row 1&apos;s data with your resume attached to verify formatting and Gmail SMTP.
+          Send a single sample email using row 1&apos;s data to verify your message formatting and Gmail SMTP setup.
         </p>
 
         <form onSubmit={handleSubmit}>
@@ -96,7 +96,7 @@ export default function TestMailModal({
             <input
               type="email"
               className="form-input"
-              placeholder="your.email@example.com"
+              placeholder="coordinator.email@example.com"
               value={testEmail}
               onChange={(e) => setTestEmail(e.target.value)}
               disabled={isSending}
@@ -120,11 +120,10 @@ export default function TestMailModal({
             <div style={{ color: 'var(--text-muted)' }}>
               <strong>Using Contact:</strong> {contactSample.company} ({contactSample.hrName})
             </div>
-            {resume && (
-              <div style={{ color: 'var(--text-muted)', marginTop: 4 }}>
-                <strong>Attached:</strong> {resume.filename}
-              </div>
-            )}
+            <div style={{ color: 'var(--text-muted)', marginTop: 4 }}>
+              <strong>Attachment:</strong>{' '}
+              {resume ? resume.filename : 'None (Optional — text-only email)'}
+            </div>
           </div>
 
           {resultMessage && (

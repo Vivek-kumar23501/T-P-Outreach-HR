@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import {
+  Search,
   CheckCircle,
   XCircle,
   AlertTriangle,
@@ -73,7 +74,7 @@ export default function ContactsTable({ rows }) {
     const ws = XLSX.utils.json_to_sheet(exportData);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Outreach Results');
-    XLSX.writeFile(wb, `placement_mailer_report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.writeFile(wb, `gecwc_tp_outreach_report_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   const renderStatusBadge = (row) => {
@@ -174,13 +175,16 @@ export default function ContactsTable({ rows }) {
         </div>
 
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          <input
-            type="text"
-            className="table-search-input"
-            placeholder="Search company, email..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+          <div className="search-box">
+            <Search size={14} className="search-box-icon" />
+            <input
+              type="text"
+              className="table-search-input"
+              placeholder="Search company, email..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
 
           <button
             type="button"

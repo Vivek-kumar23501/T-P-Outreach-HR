@@ -10,11 +10,13 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
+  Paperclip,
 } from 'lucide-react';
 
 export default function SendControls({
   hasExcel,
   hasResume,
+  resumeName,
   hasSubject,
   hasBody,
   validCount,
@@ -30,13 +32,12 @@ export default function SendControls({
   onRetryFailed,
   gmailConfigured,
 }) {
-  const isReady = hasExcel && hasResume && hasSubject && hasBody;
+  const isReady = hasExcel && hasSubject && hasBody;
 
   const missingItems = [];
   if (!hasExcel) missingItems.push('Excel contacts sheet with valid emails');
-  if (!hasResume) missingItems.push('Resume PDF attachment');
   if (!hasSubject) missingItems.push('Email Subject');
-  if (!hasBody) missingItems.push('Email Body');
+  if (!hasBody) missingItems.push('Email Message');
 
   const totalActionable = sentCount + failedCount + pendingCount;
   const processed = sentCount + failedCount;
@@ -46,37 +47,37 @@ export default function SendControls({
     <div className="action-bar-card">
       <div className="action-bar-top">
         <div>
-          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8, color: 'var(--text-main)' }}>
-            Campaign Readiness Checklist:
+          <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 10, color: 'var(--gec-navy)' }}>
+            Campaign Readiness Checklist
           </div>
           <div className="requirements-list">
-            <span className={`req-item ${hasExcel ? 'met' : 'unmet'}`}>
-              {hasExcel ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
-              Contacts ({validCount} valid)
+            <span className={`req-pill ${hasExcel ? 'met' : 'unmet'}`}>
+              {hasExcel ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
+              HR Contacts ({validCount} valid)
             </span>
-            <span className={`req-item ${hasResume ? 'met' : 'unmet'}`}>
-              {hasResume ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
-              Resume PDF
-            </span>
-            <span className={`req-item ${hasSubject ? 'met' : 'unmet'}`}>
-              {hasSubject ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
+            <span className={`req-pill ${hasSubject ? 'met' : 'unmet'}`}>
+              {hasSubject ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
               Subject
             </span>
-            <span className={`req-item ${hasBody ? 'met' : 'unmet'}`}>
-              {hasBody ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
-              Body
+            <span className={`req-pill ${hasBody ? 'met' : 'unmet'}`}>
+              {hasBody ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
+              Message
+            </span>
+            <span className={`req-pill ${hasResume ? 'met' : 'optional'}`}>
+              {hasResume ? <CheckCircle2 size={14} /> : <Paperclip size={13} />}
+              {hasResume ? `Attachment: ${resumeName}` : 'Attachment: Optional'}
             </span>
           </div>
 
           {!isReady && (
-            <p style={{ fontSize: 12, color: 'var(--danger)', marginTop: 8 }}>
+            <p style={{ fontSize: 12, color: 'var(--danger)', marginTop: 10 }}>
               ⚠️ Missing to enable sending: <strong>{missingItems.join(', ')}</strong>
             </p>
           )}
 
           {isReady && !gmailConfigured && (
-            <p style={{ fontSize: 12, color: 'var(--warning)', marginTop: 8 }}>
-              ⚠️ Please configure GMAIL_USER and GMAIL_APP_PASSWORD in .env.local before sending.
+            <p style={{ fontSize: 12, color: 'var(--warning)', marginTop: 10 }}>
+              ⚠️ Configure GMAIL_USER and GMAIL_APP_PASSWORD in .env.local (or Vercel) before sending.
             </p>
           )}
         </div>
@@ -87,9 +88,13 @@ export default function SendControls({
             className="btn btn-outline"
             onClick={onOpenTestModal}
             disabled={!isReady || isSending}
-            title={!isReady ? `Complete checklist to enable: ${missingItems.join(', ')}` : 'Send a test email to your own inbox'}
+            title={
+              !isReady
+                ? `Complete checklist to enable: ${missingItems.join(', ')}`
+                : 'Send a test email to your own inbox'
+            }
           >
-            <MailCheck size={16} color="#3b82f6" />
+            <MailCheck size={16} color="#0b2c59" />
             Send test mail
           </button>
 

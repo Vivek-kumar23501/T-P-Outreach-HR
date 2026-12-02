@@ -1,10 +1,13 @@
-# 📬 Placement Mailer (Next.js Full-Stack)
+# 🎓 GEC West Champaran — Training & Placement Cell Mailer (Next.js)
 
-A modern, unified **Next.js (App Router)** full-stack web application designed for students and job seekers to automate personalized cold email outreach to HRs, recruiters, and hiring managers with attached resume PDFs.
+Official HR Outreach & Placement Invitation Portal styled after **[Government Engineering College, West Champaran](https://www.gecwc.ac.in/)** (Bettiah, Bihar), built with **Next.js (App Router)**, **Nodemailer (Gmail SMTP)**, and **SheetJS (`xlsx`)**.
 
 ---
 
 ## 🌟 Features
+
+- **Institutional GECWC Theme**:
+  - Deep Navy (`#0b2c59`) & Gold (`#d97706`) palette inspired by `gecwc.ac.in`, featuring the college crest banner, DSTTE Bihar / AICTE / BEU Patna institutional header, and bilingual college identity.
 
 - **Excel Sheet Parsing in Browser (`.xlsx`, `.xls`, `.csv`)**:
   - Automatically reads the first sheet and detects `Company | Email | HRName` headers (case-insensitive & trimmed).
@@ -13,20 +16,19 @@ A modern, unified **Next.js (App Router)** full-stack web application designed f
   - Automatically detects and skips **duplicate emails** (`Skipped: duplicate`).
   - Displays a clean preview table with real-time status badges and Excel report export.
 
-- **One-Time Resume Upload**:
-  - PDF documents only (strictly validated).
-  - Maximum file size: **5 MB**.
-  - Uploaded once to the Next.js `/api/resume` route (`uploads/` folder) and attached to every outgoing email.
+- **Optional Document / Placement Brochure Upload**:
+  - Supports **PDF, DOC, and DOCX** files (maximum **5 MB**).
+  - **100% Optional**: Attach a Placement Brochure / Invitation Letter if desired, or skip to send text-only emails directly.
 
 - **Dynamic Template Editor**:
-  - Starts completely empty (no default/prefilled template) so you always write or paste your own message.
+  - Starts completely empty (no default/prefilled template) so the T&P Cell always writes or pastes its own message.
   - Interactive placeholder insertion for `{{company}}` and `{{hr}}`.
-  - Live preview using the first valid row of your Excel sheet (shown only when subject or body is non-empty).
+  - Live preview using the first valid row of your Excel sheet (shown only when subject or message is non-empty).
 
 - **Safety & Rate Limiting Controls**:
-  - **Readiness Checklist**: `"Send test mail"` and `"Send to all HRs"` stay disabled until Excel, Resume PDF, Subject, and Body are all provided, with a clear message showing what is missing.
-  - **Send Test Mail**: Sends one sample email with your resume attached to your own inbox using row 1's data.
-  - **Confirmation Dialog**: Shows exact email count, excluded skipped rows, and estimated duration before sending.
+  - **Readiness Checklist**: `"Send test mail"` and `"Send to all HRs"` stay disabled until Excel contacts, Email Subject, and Email Message are provided (document attachment is optional).
+  - **Send Test Mail**: Sends one sample email to your own inbox using row 1's data.
+  - **Confirmation Dialog**: Shows exact email count, excluded skipped rows, attachment status, and estimated duration before sending.
   - **3-Second Throttle**: Waits 3 seconds between emails to avoid Gmail spam flags.
   - **Instant Stop & Resume**: Stop button immediately halts the sending loop.
   - **Retry Failed Rows**: Retry only the rows that failed without re-sending to already delivered contacts.

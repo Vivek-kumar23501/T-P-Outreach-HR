@@ -14,8 +14,12 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata = {
-  title: 'Placement Mailer - Automated HR Outreach',
-  description: 'Upload your HR Excel sheet, attach your resume PDF, and send personalized cold emails via Gmail SMTP.',
+  title: 'Training & Placement Cell | GEC West Champaran — HR Outreach Portal',
+  description:
+    'Official Placement Mailer portal for Training & Placement Cell, Government Engineering College, West Champaran (Bettiah, Bihar).',
+  icons: {
+    icon: '/gecwc-logo.png',
+  },
 };
 
 export default function RootLayout({ children }) {

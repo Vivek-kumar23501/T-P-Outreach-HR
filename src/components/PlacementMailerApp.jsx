@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
+import { Sparkles } from 'lucide-react';
 import Header from '@/components/Header';
 import ExcelUploader from '@/components/ExcelUploader';
 import ResumeUploader from '@/components/ResumeUploader';
@@ -25,9 +26,10 @@ export default function PlacementMailerApp() {
   const [rows, setRows] = useState([]);
   const [excelStats, setExcelStats] = useState(null);
 
+  // Optional college document / brochure
   const [resume, setResume] = useState(null);
 
-  // Template fields must always start completely empty (no prefill)
+  // Template fields always start completely empty (no prefill)
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
 
@@ -109,11 +111,14 @@ export default function PlacementMailerApp() {
     setResume(uploadedResume);
     if (fileObj) {
       resumeFileRef.current = fileObj;
-      // Keep base64 fallback for stateless serverless platforms (e.g. Vercel) under 4.5MB JSON cap
       if (fileObj.size <= 3.2 * 1024 * 1024) {
         const contentBase64 = await readFileBase64(fileObj);
         resumeAttachmentRef.current = contentBase64
-          ? { filename: uploadedResume.filename || fileObj.name, contentBase64 }
+          ? {
+              filename: uploadedResume.filename || fileObj.name,
+              mimeType: uploadedResume.mimeType || fileObj.type || 'application/pdf',
+              contentBase64,
+            }
           : null;
       } else {
         resumeAttachmentRef.current = null;
@@ -127,7 +132,11 @@ export default function PlacementMailerApp() {
     setResume(null);
   };
 
-  const ensureResumeOnServer = async () => {
+  const ensureDocumentIfSelected = async () => {
+    if (!resume) {
+      return { ok: true };
+    }
+
     if (resumeAttachmentRef.current) {
       return { ok: true };
     }
@@ -143,7 +152,7 @@ export default function PlacementMailerApp() {
 
       if (resumeFileRef.current) {
         const formData = new FormData();
-        formData.append('resume', resumeFileRef.current);
+        formData.append('document', resumeFileRef.current);
         const uploadRes = await fetch('/api/resume', {
           method: 'POST',
           body: formData,
@@ -155,12 +164,9 @@ export default function PlacementMailerApp() {
       }
 
       setResume(null);
-      return {
-        ok: false,
-        error: 'Resume PDF is missing on the server. Please upload your Resume PDF again.',
-      };
-    } catch (err) {
-      return { ok: false, error: err.message || 'Unable to verify resume on server.' };
+      return { ok: true };
+    } catch {
+      return { ok: true };
     }
   };
 
@@ -174,18 +180,21 @@ export default function PlacementMailerApp() {
   };
 
   const buildSendPayload = (to, emailSubject, emailBody) => {
-    const payload = { to, subject: emailSubject, body: emailBody };
-    if (resumeAttachmentRef.current) {
+    const shouldAttach = Boolean(resume);
+    const payload = {
+      to,
+      subject: emailSubject,
+      body: emailBody,
+      attachDocument: shouldAttach,
+    };
+    if (shouldAttach && resumeAttachmentRef.current) {
       payload.resumeAttachment = resumeAttachmentRef.current;
     }
     return payload;
   };
 
   const handleSendTestMail = async (toEmail, testSubject, testBody) => {
-    const resumeCheck = await ensureResumeOnServer();
-    if (!resumeCheck.ok) {
-      return resumeCheck;
-    }
+    await ensureDocumentIfSelected();
 
     try {
       const response = await fetch('/api/send-one', {
@@ -202,10 +211,7 @@ export default function PlacementMailerApp() {
   };
 
   const runSendingLoop = async (sourceRows) => {
-    const resumeCheck = await ensureResumeOnServer();
-    if (!resumeCheck.ok) {
-      return;
-    }
+    await ensureDocumentIfSelected();
 
     setIsSending(true);
     setIsStopped(false);
@@ -322,86 +328,142 @@ export default function PlacementMailerApp() {
   const skippedCount = rows.filter((r) => r.status.startsWith('Skipped')).length;
 
   const firstValidContact = validContacts[0] || null;
+  const step1Done = Boolean(excelFile && validContacts.length > 0);
+  const step3Done = Boolean(subject.trim() && body.trim());
 
   return (
-    <div className="app-container">
+    <>
       <Header backendStatus={backendStatus} isSending={isSending} />
 
-      <div className="layout-grid">
-        <ExcelUploader
-          excelFile={excelFile}
-          stats={excelStats}
-          rowsCount={rows.length}
-          onExcelParsed={handleExcelParsed}
-          onClearExcel={handleClearExcel}
-          disabled={isSending}
+      <main className="app-container">
+        {/* Sleek Workflow Stepper Card */}
+        <section className="workflow-hero">
+          <div className="workflow-hero-info">
+            <div className="workflow-hero-title">
+              <Sparkles size={17} color="#ea7c1c" />
+              <span>Corporate &amp; HR Placement Outreach Portal</span>
+            </div>
+            <p className="workflow-hero-desc">
+              Upload your recruiter sheet, optionally attach a college brochure/document, compose your invitation, and dispatch personalized emails safely.
+            </p>
+          </div>
+
+          <div className="stepper-pills">
+            <div className={`step-pill ${step1Done ? 'done' : 'active'}`}>
+              <span className="step-num">{step1Done ? '✓' : '1'}</span>
+              <span>HR Sheet</span>
+            </div>
+            <div className={`step-pill ${resume ? 'done' : ''}`}>
+              <span className="step-num">{resume ? '✓' : '2'}</span>
+              <span>Document (Opt.)</span>
+            </div>
+            <div className={`step-pill ${step3Done ? 'done' : step1Done ? 'active' : ''}`}>
+              <span className="step-num">{step3Done ? '✓' : '3'}</span>
+              <span>Template &amp; Send</span>
+            </div>
+          </div>
+        </section>
+
+        <div className="layout-grid">
+          <ExcelUploader
+            excelFile={excelFile}
+            stats={excelStats}
+            rowsCount={rows.length}
+            onExcelParsed={handleExcelParsed}
+            onClearExcel={handleClearExcel}
+            disabled={isSending}
+          />
+
+          <ResumeUploader
+            resume={resume}
+            onResumeUploaded={handleResumeUploaded}
+            onResumeRemoved={handleResumeRemoved}
+            disabled={isSending}
+          />
+        </div>
+
+        <div style={{ marginBottom: 22 }}>
+          <TemplateEditor
+            subject={subject}
+            setSubject={setSubject}
+            body={body}
+            setBody={setBody}
+            firstContact={firstValidContact}
+            resume={resume}
+            disabled={isSending}
+          />
+        </div>
+
+        <SendControls
+          hasExcel={step1Done}
+          hasResume={Boolean(resume)}
+          resumeName={resume?.filename || ''}
+          hasSubject={Boolean(subject.trim())}
+          hasBody={Boolean(body.trim())}
+          validCount={validContacts.length}
+          pendingCount={pendingCount}
+          sentCount={sentCount}
+          failedCount={failedCount}
+          isSending={isSending}
+          isStopped={isStopped}
+          onOpenTestModal={() => setIsTestModalOpen(true)}
+          onOpenConfirmModal={() => setIsConfirmModalOpen(true)}
+          onStopSending={handleStopSending}
+          onResumeSending={handleResumeSending}
+          onRetryFailed={handleRetryFailed}
+          gmailConfigured={backendStatus.configured}
         />
 
-        <ResumeUploader
-          resume={resume}
-          onResumeUploaded={handleResumeUploaded}
-          onResumeRemoved={handleResumeRemoved}
-          disabled={isSending}
-        />
-      </div>
+        <ContactsTable rows={rows} />
 
-      <div style={{ marginBottom: 24 }}>
-        <TemplateEditor
-          subject={subject}
-          setSubject={setSubject}
-          body={body}
-          setBody={setBody}
+        <TestMailModal
+          isOpen={isTestModalOpen}
+          onClose={() => setIsTestModalOpen(false)}
+          onSendTest={handleSendTestMail}
           firstContact={firstValidContact}
+          subject={subject}
+          body={body}
           resume={resume}
-          disabled={isSending}
         />
-      </div>
 
-      <SendControls
-        hasExcel={Boolean(excelFile && validContacts.length > 0)}
-        hasResume={Boolean(resume)}
-        hasSubject={Boolean(subject.trim())}
-        hasBody={Boolean(body.trim())}
-        validCount={validContacts.length}
-        pendingCount={pendingCount}
-        sentCount={sentCount}
-        failedCount={failedCount}
-        isSending={isSending}
-        isStopped={isStopped}
-        onOpenTestModal={() => setIsTestModalOpen(true)}
-        onOpenConfirmModal={() => setIsConfirmModalOpen(true)}
-        onStopSending={handleStopSending}
-        onResumeSending={handleResumeSending}
-        onRetryFailed={handleRetryFailed}
-        gmailConfigured={backendStatus.configured}
-      />
+        <ConfirmSendModal
+          isOpen={isConfirmModalOpen}
+          onClose={() => setIsConfirmModalOpen(false)}
+          onConfirm={handleStartSending}
+          pendingCount={pendingCount}
+          skippedCount={skippedCount}
+          resume={resume}
+        />
+      </main>
 
-      <ContactsTable rows={rows} />
-
-      <TestMailModal
-        isOpen={isTestModalOpen}
-        onClose={() => setIsTestModalOpen(false)}
-        onSendTest={handleSendTestMail}
-        firstContact={firstValidContact}
-        subject={subject}
-        body={body}
-        resume={resume}
-      />
-
-      <ConfirmSendModal
-        isOpen={isConfirmModalOpen}
-        onClose={() => setIsConfirmModalOpen(false)}
-        onConfirm={handleStartSending}
-        pendingCount={pendingCount}
-        skippedCount={skippedCount}
-        resume={resume}
-      />
-
-      <footer className="app-footer">
-        <p>
-          Placement Mailer • Built with Next.js &amp; Nodemailer • Respects Gmail rate limits with a 3-second throttle.
-        </p>
+      <footer className="gec-footer">
+        <div className="gec-footer-inner">
+          <div className="gec-footer-brand">
+            <img
+              src="/gecwc-logo.png"
+              alt="GEC West Champaran"
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 6,
+                background: 'white',
+                padding: 2,
+                objectFit: 'contain',
+              }}
+            />
+            <div>
+              <strong>Training &amp; Placement Cell</strong> — Government Engineering College, West Champaran (Bettiah, Bihar – 845450)
+            </div>
+          </div>
+          <div>
+            Official Portal:{' '}
+            <a href="https://www.gecwc.ac.in/" target="_blank" rel="noopener noreferrer">
+              https://www.gecwc.ac.in/
+            </a>{' '}
+            • Gmail Safe Rate: 3s delay (~100–150 mails/day)
+          </div>
+        </div>
       </footer>
-    </div>
+    </>
   );
 }

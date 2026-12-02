@@ -27,7 +27,7 @@ export default function ConfirmSendModal({
             <div className="card-icon" style={{ backgroundColor: '#ecfdf5', color: '#059669' }}>
               <Send size={18} />
             </div>
-            <h3 className="modal-title">Confirm Outreach Campaign</h3>
+            <h3 className="modal-title">Confirm T&amp;P Outreach Campaign</h3>
           </div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
             <X size={18} />
@@ -35,7 +35,8 @@ export default function ConfirmSendModal({
         </div>
 
         <div style={{ fontSize: 14, color: 'var(--text-main)', marginBottom: 16 }}>
-          You are about to start sending personalized emails to all valid HR contacts in your sheet.
+          You are about to send personalized emails on behalf of{' '}
+          <strong>GEC West Champaran — Training &amp; Placement Cell</strong> to all valid HR contacts.
         </div>
 
         <div
@@ -72,29 +73,33 @@ export default function ConfirmSendModal({
             </span>
           </div>
 
-          {resume && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                paddingTop: 8,
-                marginTop: 8,
-                borderTop: '1px solid var(--border)',
-                fontSize: 12,
-                color: 'var(--text-muted)',
-              }}
-            >
-              <Paperclip size={13} />
-              Attached to every email: <strong>{resume.filename}</strong>
-            </div>
-          )}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              paddingTop: 8,
+              marginTop: 8,
+              borderTop: '1px solid var(--border)',
+              fontSize: 12,
+              color: 'var(--text-muted)',
+            }}
+          >
+            <Paperclip size={13} />
+            {resume ? (
+              <span>
+                Attached to every email: <strong>{resume.filename}</strong>
+              </span>
+            ) : (
+              <span>Attachment: None (Sending text-only emails)</span>
+            )}
+          </div>
         </div>
 
         <div className="alert alert-warning" style={{ fontSize: 13, marginBottom: 20 }}>
           <AlertTriangle size={18} style={{ flexShrink: 0 }} />
           <div className="alert-content">
-            <strong>Gmail Daily Limit Advisory:</strong> Keep total daily cold emails under{' '}
+            <strong>Gmail Daily Limit Advisory:</strong> Keep total daily emails under{' '}
             <strong>~100–150 emails per day</strong> to avoid Gmail spam flags.
           </div>
         </div>

@@ -9,9 +9,6 @@ const UPLOADS_DIR = process.env.VERCEL
 
 const META_FILE = path.join(UPLOADS_DIR, 'resume-meta.json');
 
-/**
- * Ensures the uploads directory exists on disk.
- */
 export function ensureUploadsDir() {
   if (!fs.existsSync(UPLOADS_DIR)) {
     fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -19,10 +16,6 @@ export function ensureUploadsDir() {
   return UPLOADS_DIR;
 }
 
-/**
- * Reads the currently active resume metadata from disk (if the PDF still exists).
- * @returns {{ filename: string, originalName: string, path: string, size: number, uploadedAt: string } | null}
- */
 export function getActiveResume() {
   try {
     if (!fs.existsSync(META_FILE)) {
@@ -39,17 +32,12 @@ export function getActiveResume() {
   }
 }
 
-/**
- * Saves a newly uploaded PDF buffer to disk and cleans up any previous resume file.
- * @param {string} originalName
- * @param {Buffer} buffer
- * @param {number} size
- */
-export function saveActiveResume(originalName, buffer, size) {
+export function saveActiveResume(originalName, buffer, size, mimeType = 'application/pdf') {
   ensureUploadsDir();
 
   const previous = getActiveResume();
-  const safeBaseName = `resume_${Date.now()}.pdf`;
+  const ext = path.extname(originalName || '').toLowerCase() || '.pdf';
+  const safeBaseName = `document_${Date.now()}${ext}`;
   const filePath = path.join(UPLOADS_DIR, safeBaseName);
 
   fs.writeFileSync(filePath, buffer);
@@ -60,13 +48,14 @@ export function saveActiveResume(originalName, buffer, size) {
         fs.unlinkSync(previous.path);
       }
     } catch (err) {
-      console.warn('Failed to clean up old resume:', err.message);
+      console.warn('Failed to clean up old document:', err.message);
     }
   }
 
   const meta = {
     filename: safeBaseName,
     originalName,
+    mimeType,
     path: filePath,
     size,
     uploadedAt: new Date().toISOString(),
@@ -76,9 +65,6 @@ export function saveActiveResume(originalName, buffer, size) {
   return meta;
 }
 
-/**
- * Deletes the active resume PDF and metadata file from disk.
- */
 export function clearActiveResume() {
   const current = getActiveResume();
   if (current && current.path) {
@@ -87,7 +73,7 @@ export function clearActiveResume() {
         fs.unlinkSync(current.path);
       }
     } catch (err) {
-      console.warn('Error deleting resume PDF:', err.message);
+      console.warn('Error deleting document:', err.message);
     }
   }
 
@@ -96,6 +82,6 @@ export function clearActiveResume() {
       fs.unlinkSync(META_FILE);
     }
   } catch (err) {
-    console.warn('Error deleting resume metadata:', err.message);
+    console.warn('Error deleting document metadata:', err.message);
   }
 }
