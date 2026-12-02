@@ -1,6 +1,6 @@
-# 📬 Placement Mailer
+# 📬 Placement Mailer (Next.js Full-Stack)
 
-A modern, full-stack web application designed for students and job seekers to automate personalized cold email outreach to HRs, recruiters, and hiring managers with attached resume PDFs.
+A modern, unified **Next.js (App Router)** full-stack web application designed for students and job seekers to automate personalized cold email outreach to HRs, recruiters, and hiring managers with attached resume PDFs.
 
 ---
 
@@ -13,23 +13,23 @@ A modern, full-stack web application designed for students and job seekers to au
   - Automatically detects and skips **duplicate emails** (`Skipped: duplicate`).
   - Displays a clean preview table with real-time status badges and Excel report export.
 
-- **One-time Resume Upload**:
+- **One-Time Resume Upload**:
   - PDF documents only (strictly validated).
   - Maximum file size: **5 MB**.
-  - Uploaded once to the backend and automatically attached to every outgoing personalized email.
+  - Uploaded once to the Next.js `/api/resume` route (`uploads/` folder) and attached to every outgoing email.
 
 - **Dynamic Template Editor**:
-  - Starts completely empty (no hardcoded prefill) so you write or paste your own message.
+  - Starts completely empty (no default/prefilled template) so you always write or paste your own message.
   - Interactive placeholder insertion for `{{company}}` and `{{hr}}`.
-  - Live side-by-side preview with real data from row 1 of your sheet.
+  - Live preview using the first valid row of your Excel sheet (shown only when subject or body is non-empty).
 
 - **Safety & Rate Limiting Controls**:
-  - **Readiness Checklist**: Sending buttons remain disabled until all 4 criteria are fulfilled (Excel parsed, Resume attached, Subject non-empty, Body non-empty).
-  - **Send Test Mail**: Send a single test email with resume attached to your own personal email address before sending to recruiters.
-  - **Confirmation Dialog**: Shows exact email count, excluded skipped count, and estimated time before sending.
-  - **3-Second Throttle**: Automatically waits 3 seconds between emails to respect Gmail SMTP rate limits and avoid spam flags.
+  - **Readiness Checklist**: `"Send test mail"` and `"Send to all HRs"` stay disabled until Excel, Resume PDF, Subject, and Body are all provided, with a clear message showing what is missing.
+  - **Send Test Mail**: Sends one sample email with your resume attached to your own inbox using row 1's data.
+  - **Confirmation Dialog**: Shows exact email count, excluded skipped rows, and estimated duration before sending.
+  - **3-Second Throttle**: Waits 3 seconds between emails to avoid Gmail spam flags.
   - **Instant Stop & Resume**: Stop button immediately halts the sending loop.
-  - **Retry Failed Rows**: Retry only the rows that experienced network or SMTP errors without re-sending to already delivered contacts.
+  - **Retry Failed Rows**: Retry only the rows that failed without re-sending to already delivered contacts.
 
 ---
 
@@ -37,42 +37,43 @@ A modern, full-stack web application designed for students and job seekers to au
 
 ```text
 placement-mailer/
-├── backend/
-│   ├── uploads/               # Uploaded resume directory (ignored by git)
-│   │   └── .gitkeep
-│   ├── .env.example           # Template for Gmail credentials & port
-│   ├── .gitignore             # Ignores .env and uploads/
-│   ├── package.json           # Backend dependencies (express, nodemailer, multer, cors, dotenv)
-│   └── server.js              # Express API server with /api/resume & /api/send-one
-├── frontend/
-│   ├── public/
-│   │   ├── sample_placement_contacts.xlsx   # Sample contacts workbook
-│   │   └── sample_resume.pdf                # Sample resume PDF
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── Header.jsx                   # App bar with live backend & Gmail status
-│   │   │   ├── ExcelUploader.jsx            # Drag-and-drop Excel parser
-│   │   │   ├── ResumeUploader.jsx           # PDF uploader with 5MB limit
-│   │   │   ├── TemplateEditor.jsx           # Subject & body editor with placeholders & live preview
-│   │   │   ├── SendControls.jsx             # Readiness checklist, test mail, stop & retry
-│   │   │   ├── ContactsTable.jsx            # Live status table with search & Excel export
-│   │   │   ├── TestMailModal.jsx            # Test email prompt & dispatch
-│   │   │   └── ConfirmSendModal.jsx         # Pre-flight confirmation dialog
-│   │   ├── utils/
-│   │   │   ├── excelParser.js               # SheetJS browser parser & sample generator
-│   │   │   └── templateHelper.js            # Placeholder replace & regex validator
-│   │   ├── App.jsx                          # Main controller and 3s sending loop
-│   │   ├── index.css                        # Modern responsive design system
-│   │   └── main.jsx                         # React 18 DOM root
-│   ├── index.html                           # HTML template with Google Fonts
-│   ├── package.json                         # Frontend dependencies (react, vite, xlsx, lucide-react)
-│   ├── vite.config.js                       # Vite config with /api reverse proxy to port 5000
-│   └── .gitignore                           # Ignores node_modules and dist/
-├── sample_placement_contacts.xlsx           # Sample Excel file for instant testing
-├── sample_resume.pdf                        # Sample resume PDF for instant testing
-├── .gitignore                               # Root gitignore
-├── package.json                             # Root workspace scripts
-└── README.md                                # Setup & usage documentation
+├── public/
+│   ├── sample_placement_contacts.xlsx   # Sample contacts workbook
+│   └── sample_resume.pdf                # Sample resume PDF
+├── src/
+│   ├── app/
+│   │   ├── api/
+│   │   │   ├── resume/route.js          # GET, POST (PDF max 5MB), DELETE /api/resume
+│   │   │   ├── send-one/route.js        # POST /api/send-one (Nodemailer Gmail SMTP)
+│   │   │   └── status/route.js          # GET /api/status (env & resume health check)
+│   │   ├── globals.css                  # Responsive UI styles
+│   │   ├── layout.jsx                   # Root layout with Google Fonts
+│   │   └── page.jsx                     # Main Next.js entry page
+│   ├── components/
+│   │   ├── PlacementMailerApp.jsx       # Main orchestrator & 3-second sending loop
+│   │   ├── Header.jsx                   # App bar with live Gmail & server status
+│   │   ├── ExcelUploader.jsx            # Drag-and-drop browser Excel parser
+│   │   ├── ResumeUploader.jsx           # PDF uploader (max 5MB)
+│   │   ├── TemplateEditor.jsx           # Subject & body editor with placeholders & preview
+│   │   ├── SendControls.jsx             # Validation checklist, test mail, stop & retry
+│   │   ├── ContactsTable.jsx            # Real-time status table with search & Excel export
+│   │   ├── TestMailModal.jsx            # Test email dialog
+│   │   └── ConfirmSendModal.jsx         # Pre-send confirmation modal
+│   ├── lib/
+│   │   └── resumeStore.js               # Server-side uploads/ persistence helper
+│   └── utils/
+│       ├── excelParser.js               # SheetJS browser parser & sample generator
+│       └── templateHelper.js            # {{company}}/{{hr}} replacer & email validator
+├── uploads/                             # Uploaded resume PDFs (ignored by git)
+│   └── .gitkeep
+├── .env.example                         # Environment template
+├── .gitignore                           # Ignores .env*, .next/, node_modules/, uploads/*
+├── jsconfig.json                        # Path alias (@/* -> ./src/*)
+├── next.config.mjs                      # Next.js configuration
+├── package.json                         # Unified Next.js + Nodemailer + XLSX dependencies
+├── sample_placement_contacts.xlsx       # Sample Excel file in root
+├── sample_resume.pdf                    # Sample Resume PDF in root
+└── README.md                            # Setup & usage documentation
 ```
 
 ---
@@ -80,7 +81,7 @@ placement-mailer/
 ## 🚀 Step-by-Step Run Instructions
 
 ### Prerequisites
-- **Node.js** (v18.x or newer, e.g. v20 or v22)
+- **Node.js** (v18.x or newer)
 - **A Gmail Account** with **2-Step Verification enabled**
 
 ---
@@ -88,117 +89,81 @@ placement-mailer/
 ### Step 1: Set Up Gmail App Password
 
 > [!IMPORTANT]
-> **Do NOT use your normal Gmail account password.** Google requires a 16-character **App Password** for third-party SMTP access.
+> **Do NOT use your normal Gmail account password.** Google requires a 16-character **App Password** for SMTP access.
 
-1. Go to your [Google Account](https://myaccount.google.com/).
-2. In the left navigation, select **Security**.
-3. Under **"How you sign in to Google"**, ensure **2-Step Verification** is turned **ON**.
-4. Search for **"App passwords"** in the top search bar (or go to [https://myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords)).
-5. Enter an app name, for example: `Placement Mailer`.
-6. Click **Create**.
-7. Google will display a **16-character password** (e.g. `abcd efgh ijkl mnop`).
-8. Copy this 16-character code.
+1. Go to your [Google Account](https://myaccount.google.com/) → **Security**.
+2. Under **"How you sign in to Google"**, turn **2-Step Verification** **ON**.
+3. Open [App Passwords](https://myaccount.google.com/apppasswords).
+4. Enter an app name (e.g., `Placement Mailer`) and click **Create**.
+5. Copy the **16-character password** (e.g. `abcd efgh ijkl mnop`).
 
 ---
 
-### Step 2: Configure the Backend Environment
+### Step 2: Configure Environment Variables
 
-1. Navigate to the `backend/` directory:
-   ```bash
-   cd backend
-   ```
-2. Copy `.env.example` to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-   *(On Windows PowerShell: `Copy-Item .env.example .env`)*
+Copy `.env.example` to `.env.local` in the project root:
 
-3. Open `.env` in any text editor and fill in your details:
-   ```env
-   # Your Gmail address used to send emails
-   GMAIL_USER=your_email@gmail.com
+```powershell
+Copy-Item .env.example .env.local
+```
 
-   # 16-character Google App Password (spaces will be automatically removed)
-   GMAIL_APP_PASSWORD=abcd efgh ijkl mnop
+Open `.env.local` and fill in your credentials:
 
-   # Your full name as shown in the "From:" header
-   SENDER_NAME=Alex Smith
-
-   # Server port
-   PORT=5000
-   ```
-4. Save the file.
+```env
+GMAIL_USER=your_email@gmail.com
+GMAIL_APP_PASSWORD=abcd efgh ijkl mnop
+SENDER_NAME=Your Full Name
+```
 
 ---
 
 ### Step 3: Install Dependencies
 
-From the project root:
-
 ```bash
-# Install backend dependencies
-cd backend
-npm install
-
-# Install frontend dependencies
-cd ../frontend
 npm install
 ```
 
 ---
 
-### Step 4: Start the Application
+### Step 4: Start the Next.js Application
 
-You will run the backend and frontend in two separate terminal windows:
+With Next.js, both the UI and API routes run together in a **single server**:
 
-#### Terminal 1 — Start Backend Server:
 ```bash
-cd backend
-npm start
-```
-*The backend will run on `http://localhost:5000`.*
-
-#### Terminal 2 — Start Frontend Application:
-```bash
-cd frontend
 npm run dev
 ```
-*The Vite development server will open on `http://localhost:5173`.*
 
-Open your browser to: **[http://localhost:5173](http://localhost:5173)**.
+Open **[http://localhost:3000](http://localhost:3000)** in your browser.
 
----
-
-## 📋 How to Use the App
-
-1. **Upload Excel**:
-   - Drag and drop your `.xlsx`, `.xls`, or `.csv` file into the upload box.
-   - Alternatively, click **"Sample Excel"** at the top right of Card 1 to download our template with sample companies and edge cases (empty HR name, invalid email, duplicate email).
-2. **Attach Resume**:
-   - Drag and drop your resume PDF (maximum 5 MB).
-   - *(A sample PDF `sample_resume.pdf` is also included in the repository).*
-3. **Write Your Template**:
-   - Enter your email Subject (e.g., `Application for Software Engineer - {{company}}`).
-   - Enter your email Body (e.g., `Dear {{hr}},\n\nI am reaching out to explore open roles at {{company}}...`).
-   - Click the `{{company}}` or `{{hr}}` chips to insert variables anywhere in your text.
-   - Review the **Live Email Preview** below the editor.
-4. **Send Test Mail**:
-   - Click **"Send Test Mail"**, enter your own personal email address, and verify that the email arrives formatted correctly with your resume attached.
-5. **Send to All HRs**:
-   - Click **"Send to all HRs"**.
-   - Review the confirmation popup (total recipients, skipped recipients, estimated time).
-   - Click **"Yes, Start Sending"**.
-   - Watch real-time row-by-row updates in the table with the 3-second delay between emails.
-   - Use the **"Stop"** button anytime to pause, or **"Retry Failed"** if any row encounters an error.
+For production build & start:
+```bash
+npm run build
+npm start
+```
 
 ---
 
-## ⚠️ Important Note on Gmail Limits & Deliverability
+## ☁️ Deploy on Vercel
+
+This Next.js app is configured for stateless Vercel Serverless Functions (`/tmp` storage + client fallback attachment):
+
+1. Push your code to GitHub (`.env.local` and `uploads/*.pdf` are already gitignored).
+2. Go to [vercel.com](https://vercel.com) → **Add New Project** → import your repository (`placement-mailer-`).
+3. Keep Framework Preset as **Next.js** and Root Directory as `./`.
+4. Under **Environment Variables**, add:
+   - `GMAIL_USER` = your Gmail address
+   - `GMAIL_APP_PASSWORD` = your 16-character Google App Password
+   - `SENDER_NAME` = your display name
+5. Click **Deploy**.
+
+> [!NOTE]
+> Vercel Serverless Functions have a **4.5 MB** HTTP request body limit, so for Vercel deployments keep your resume PDF under **~3 MB** (standard 1–2 page resumes are typically 100 KB–1 MB).
+
+---
+
+## ⚠️ Important Note on Gmail Limits
 
 > [!WARNING]
-> Personal free Gmail accounts have an official sending limit of **500 emails per 24 hours** (or **2,000 emails per day** for Google Workspace accounts).
->
-> However, for cold outreach and placement emails, **NEVER send hundreds of emails rapidly**:
-> - **Recommended Daily Volume**: Keep your outreach to **100 – 150 emails per day maximum**.
-> - **Spam Filter Protection**: The 3-second throttle built into this app prevents rapid SMTP burst flags.
-> - **Email Deliverability**: Avoid spam trigger keywords in your subject, write honest and personalized copy, and do not send unsolicited high-frequency follow-ups.
+> Personal Gmail accounts have a hard limit of ~500 emails per 24 hours, but for cold outreach:
+> - **Keep daily volume under ~100–150 emails per day** to protect your sender reputation and avoid spam flags or temporary blocks.
+> - The built-in **3-second delay** between emails helps prevent rapid SMTP burst detection.

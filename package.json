@@ -1,21 +1,29 @@
 {
-  "name": "placement-mailer-app",
+  "name": "placement-mailer",
   "version": "1.0.0",
-  "description": "Full-stack automated Placement Mailer application for cold emailing HRs with resume attachments",
+  "description": "Full-stack Placement Mailer built with Next.js (App Router, Route Handlers, Nodemailer, SheetJS)",
   "private": true,
   "scripts": {
-    "start:backend": "cd backend && npm start",
-    "start:frontend": "cd frontend && npm run dev",
-    "build:frontend": "cd frontend && npm run build",
-    "install:all": "cd backend && npm install && cd ../frontend && npm install"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "canvas-confetti": "^1.9.3",
+    "lucide-react": "^0.468.0",
+    "next": "^15.1.0",
+    "nodemailer": "^6.10.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "xlsx": "^0.18.5"
   },
   "keywords": [
+    "nextjs",
+    "placement-mailer",
     "cold-email",
-    "placement",
-    "mailer",
-    "recruitment",
-    "hr-outreach"
+    "nodemailer",
+    "xlsx"
   ],
-  "author": "",
   "license": "ISC"
 }
